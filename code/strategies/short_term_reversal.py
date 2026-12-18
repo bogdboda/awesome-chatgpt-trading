@@ -19,7 +19,7 @@ def main():
     px = load_prices(a.tickers, a.start, a.end, a.synthetic)
     score = -(px / px.shift(a.lookback) - 1)                      # losers get high scores
     w = rank_long_short(score, 0.2)
-    fridays = w.index[w.index.dayofweek == 4]
+    fridays = w.index[w.index.day_of_week == 4]
     w = w.loc[w.index.isin(fridays)].reindex(w.index).ffill().fillna(0.0)
     res = backtest(px, w, a.cost_bps)
     report(res, "weekly reversal", px.pct_change().mean(axis=1))

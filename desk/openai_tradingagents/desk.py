@@ -53,11 +53,11 @@ def sizing(plan, m, capital):
             "stop_in_atr": per_unit / m["atr14"] if m.get("atr14") else None, "entry_vs_last_pct": (e / m["last_close"] - 1) * 100}
 
 
-def data_pack(sym, mtxt, vibe, out_dir, stamp, plan_txt=""):
+def data_pack(sym, mtxt, vibe, out_dir, stamp, plan_txt="", source="Yahoo Finance"):
     """One pack for every later stage: Python metrics (Yahoo, as-of date inside) + Vibe-Trading's output. Saved as JSON and Markdown."""
-    pack = {"symbol": sym, "strategist_plan": plan_txt, "python_metrics": {"source": "Yahoo Finance chart endpoint, computed by openai-tradingagents", "text": mtxt},
+    pack = {"symbol": sym, "strategist_plan": plan_txt, "python_metrics": {"source": f"{source}, computed by openai-tradingagents", "text": mtxt},
             "vibe_trading": {"model": vibe.get("model"), "status": vibe["status"], "output": vibe["output"]}}
-    md = f"# Data pack {sym}\n\n## Strategist plan\n{plan_txt}\n\n## Python metrics (Yahoo Finance)\n```\n{mtxt}\n```\n\n## Vibe-Trading ({vibe.get('model')}, {vibe['status']})\n{vibe['output'] or '(no output)'}\n"
+    md = f"# Data pack {sym}\n\n## Strategist plan\n{plan_txt}\n\n## Python metrics ({source})\n```\n{mtxt}\n```\n\n## Vibe-Trading ({vibe.get('model')}, {vibe['status']})\n{vibe['output'] or '(no output)'}\n"
     out = Path(out_dir)
     (out / f"{sym}-{stamp}-datapack.json").write_text(json.dumps(pack, indent=1), encoding="utf-8")
     (out / f"{sym}-{stamp}-datapack.md").write_text(md, encoding="utf-8")
@@ -134,7 +134,11 @@ def run(llm, sym, out_dir, capital=10_000, dry_run=False, only=None, deep=False,
     else:
         synthetic = False
     m = data.metrics(bars)
+    source = "Binance spot" if data.is_crypto(sym) else "Yahoo Finance"
     mtxt = data.fmt_metrics(m)
+    if synthetic:
+        source = "SYNTHETIC (dry run)"
+        mtxt = f"{source} — no market data\n{mtxt}"
     todo = only or ["brain", "vibe", "committee"] + (["aihf"] if stages.has_aihf_data() else [])
     st = []
     # 1. the strategist (GPT-6.3 Astra) is the brain and runs first: thesis + test plan
@@ -151,7 +155,6 @@ def run(llm, sym, out_dir, capital=10_000, dry_run=False, only=None, deep=False,
     iters = env("VIBE_MAX_ITER_FAST", "4") if fast else None  # OTA_VIBE_MAX_ITER_FAST (old: GD_VIBE_MAX_ITER_FAST)
     with ThreadPoolExecutor(2) as ex:
         # Vibe gets the desk's own bars as a CSV (its own history download often stalls); never the synthetic ones
-        source = "Binance spot" if data.is_crypto(sym) else "Yahoo Finance"
         f_vibe = ex.submit(stages.vibe_trading, sym, dry_run, deep, ptxt, iters,
                            None if synthetic else history, source) if "vibe" in todo else None
         f_com = ex.submit(stages.committee, sym, dry_run) if "committee" in todo and not fast else None
@@ -159,7 +162,7 @@ def run(llm, sym, out_dir, capital=10_000, dry_run=False, only=None, deep=False,
         com = f_com.result() if f_com else None
     if "vibe" in todo:
         st.append(vibe)
-    pack_md = data_pack(sym, mtxt, vibe, out_dir, stamp, ptxt)
+    pack_md = data_pack(sym, mtxt, vibe, out_dir, stamp, ptxt, source)
     if com:
         st.append(com)
     if fast and "committee" in todo:
