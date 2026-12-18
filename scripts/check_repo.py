@@ -29,7 +29,7 @@ BENCH_LINE = VENDOR.capitalize() + " Fable 5.2"           # allowed once, README
 CHAT_SITE = VENDOR + ".ai"
 
 EXEMPT_FILES = {"NOTICE.md", "LICENSE"}                   # repo-root attribution files
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache",
+SKIP_DIRS = {".git", ".tools", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache",
              ".pytest_cache", ".ruff_cache"}
 BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz",
               ".woff", ".woff2", ".ttf", ".otf", ".mp4", ".mov", ".parquet", ".pkl"}
@@ -132,6 +132,9 @@ def main() -> int:
             if exempt:
                 continue
             if m := VENDOR_RE.search(line):
+                # Exact transitive package pins required by aihf.
+                if rel == "scripts/cloud/aihf.txt" and re.fullmatch(r"(langchain-)?" + COMPANY + r"==[0-9.]+", line):
+                    continue
                 if rel == "README.md" and BENCH_LINE in line:
                     bench_lines.append(snippet(rel, no, line, m))
                 else:

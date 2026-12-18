@@ -142,3 +142,17 @@ def test_only_maps_ta_to_brain_and_rejects_unknown(monkeypatch):
     r = desk.run(llm, "TEST", str(_tmp()), capital=10_000, only=["ta"])
     assert [c[0] for c in llm.calls] == ["brain", "judge"]                 # ta runs the strategist (brain) stage
     assert len(r["stages"]) == 1                                            # no Vibe-Trading or committee stage
+
+
+def test_offline_dry_run_labels_synthetic_data(monkeypatch, tmp_path):
+    from openai_tradingagents.llm import OpenAIClient
+
+    def offline(*args, **kwargs):
+        raise OSError("offline")
+
+    monkeypatch.setattr(data, "daily_bars", offline)
+    result = desk.run(OpenAIClient(dry_run=True), "MU", tmp_path, dry_run=True)
+    assert "SYNTHETIC" in result["metrics_txt"]
+    for ext in ("md", "json"):
+        pack = next(tmp_path.glob(f"*-datapack.{ext}")).read_text()
+        assert "SYNTHETIC" in pack and "Yahoo Finance" not in pack

@@ -11,3 +11,7 @@ results/
 .ipynb_checkpoints/
 
 !assets/*.png
+
+# Keep local research and reports private by default.
+/research/*/*
+!/research/*/.gitkeep

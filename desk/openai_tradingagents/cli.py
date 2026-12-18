@@ -92,8 +92,8 @@ def doctor():
     print(f"  backend auto -> {auto}")
     print("Tools (separate programs, never imported):")
     from .stages import aihf_exe, vibe_exe
-    for label, exe in (("vibe-trading", vibe_exe()), ("aihf (optional)", aihf_exe())):
-        print(f"  {label:15s} {_ver([exe, '--version'])}  [{exe}]")
+    for label, exe, flag in (("vibe-trading", vibe_exe(), "--version"), ("aihf (optional)", aihf_exe(), "--help")):
+        print(f"  {label:15s} {_ver([exe, flag])}  [{exe}]")
     from .stages import vibe_home, vibe_login_ok
     print(f"  vibe login      {'ChatGPT login found' if vibe_login_ok() else '- (codex backend: openai-tradingagents vibe-login)'}  [{vibe_home()}]")
     from .stages import ta_exe
