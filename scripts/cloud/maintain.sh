@@ -19,6 +19,7 @@ clean() {
 }
 clean "$py" scripts/check_repo.py
 clean "$py" scripts/cloud/committee.py
+clean "$py" -m pytest -q scripts/cloud/test_research.py
 clean "$py" -c 'import pandas, numpy, matplotlib, yfinance'
 clean desk/.tools/aihf/bin/python -c 'from importlib.metadata import version; print("aihf", version("aihf"))'
 clean desk/.tools/aihf/bin/aihf backtest --help >/dev/null
